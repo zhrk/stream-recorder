@@ -1,7 +1,6 @@
 import { format } from 'date-fns';
 import { verifyKick } from '../verify';
 import config from '../../config.json';
-import scrapKick from '../scrapKick';
 import downloadStream from '../downloadStream';
 import { DATE_TIME } from '../date';
 import { Context } from 'hono';
@@ -37,8 +36,6 @@ const kickRoute = async (c: Context) => {
       if (flags.includes('download')) {
         downloadStream('kick', username, channel_slug, startTime);
       }
-
-      scrapKick(channel_slug, flags.includes('notify'));
     }
   } else {
     console.log('❌ Kick verification failed');

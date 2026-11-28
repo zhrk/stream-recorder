@@ -2,6 +2,8 @@ import axios, { isAxiosError } from 'axios';
 import UserAgent from 'user-agents';
 import { writeFileSync, readFileSync } from 'fs';
 import { KickApiVods, StoredVods } from './types';
+import { sendMessage } from './bot';
+import config from '../config.json';
 
 const scrapKickApi = async (channel_slug: string) => {
   try {
@@ -23,6 +25,17 @@ const scrapKickApi = async (channel_slug: string) => {
       }));
 
     if (newVods.length > 0) {
+      const flags =
+        config.channels.find(
+          (channel) => channel.platform === 'kick' && channel.name.toLowerCase() === channel_slug
+        )?.flags || [];
+
+      newVods.forEach((vod) => {
+        if (flags.includes('notify')) {
+          sendMessage(`${vod.title}\n<code>${vod.url}</code>`);
+        }
+      });
+
       writeFileSync('vods_api.json', JSON.stringify([...newVods, ...oldVods], null, 2));
     }
   } catch (error) {
