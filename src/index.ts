@@ -42,7 +42,7 @@ const waitForProxy = () =>
 config.channels.forEach((channel) => {
   if (channel.flags.includes('api')) {
     const loop = () => {
-      scrapKickApi(channel.name);
+      scrapKickApi(channel.name.toLowerCase());
       setTimeout(loop, (Math.random() * 2 + 4) * 60000);
     };
 
