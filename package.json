@@ -11,5 +11,8 @@
     "hono": "4.13.13",
     "tsx": "4.23.15",
     "user-agents": "2.1.220"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11"
   }
 }
