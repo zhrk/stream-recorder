@@ -9,7 +9,13 @@ const kickManualRoute = async (c: Context) => {
 
   const body = await c.req.json();
 
-  scrapKick(body.slug, true);
+  const pathname = new URL(body.url).pathname;
+
+  const parts = pathname.split('/').filter(Boolean);
+
+  const slug = parts.at(0);
+
+  if (slug) scrapKick(slug, true);
 
   return c.body(null, 200);
 };
