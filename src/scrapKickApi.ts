@@ -1,33 +1,62 @@
 import axios, { isAxiosError } from 'axios';
 import UserAgent from 'user-agents';
 import { writeFileSync, readFileSync } from 'fs';
-import { KickApiVods, StoredVods } from './types';
+import { StoredVods } from './types';
 import { sendMessage } from './bot';
 import config from '../config.json';
 
-const scrapKickApi = async (channel_slug: string) => {
+interface Vods {
+  data: {
+    id: string;
+  }[];
+}
+
+interface Vod {
+  data: {
+    title: string;
+    start_time: string;
+    id: string;
+    recording_url: string;
+  };
+}
+
+const headers = { 'User-Agent': new UserAgent().toString() };
+
+const scrapKickApi = async (channel_id: string) => {
   try {
-    const { data } = await axios.get<KickApiVods>(
-      `https://kick.com/api/v2/channels/${channel_slug}/videos`,
-      { headers: { 'User-Agent': new UserAgent().toString() } }
+    const vods = await axios.get<Vods>(
+      `https://web.kick.com/api/v1/channels/${channel_id}/videos`,
+      { headers }
     );
 
     const oldVods: StoredVods = JSON.parse(readFileSync('vods_api.json', 'utf8'));
-    const existingIds = new Set(oldVods.map((o) => o.id));
+    const oldVodsIds = oldVods.map((vod) => vod.id);
+    const vodsIds = new Set(vods.data.data.map((vod) => vod.id));
 
-    const newVods = data
-      .filter((item) => !existingIds.has(item.id))
-      .map((item) => ({
-        title: item.session_title,
-        start_time: item.start_time,
-        id: item.id,
-        url: item.source,
-      }));
+    const newVodsIds = [...new Set(vodsIds).difference(new Set(oldVodsIds))];
+
+    const newVods: StoredVods = [];
+
+    for (const id of newVodsIds) {
+      const response = await axios.get<Vod>(
+        `https://web.kick.com/api/v1/channels/${channel_id}/videos/${id}`,
+        { headers }
+      );
+
+      const vod = response.data.data;
+
+      newVods.push({
+        title: vod.title,
+        start_time: vod.start_time.replace('T', ' ').replace('Z', ''),
+        id: vod.id,
+        url: vod.recording_url,
+      });
+    }
 
     if (newVods.length > 0) {
       const flags =
         config.channels.find(
-          (channel) => channel.platform === 'kick' && channel.name.toLowerCase() === channel_slug
+          (channel) => channel.platform === 'kick' && channel.channel_id === channel_id
         )?.flags || [];
 
       newVods.forEach((vod) => {
